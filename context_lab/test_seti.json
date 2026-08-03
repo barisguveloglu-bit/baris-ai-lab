@@ -1,0 +1,22 @@
+[
+  {"yorum": "Ürün beklediğimden çok daha kaliteli çıktı, bayıldım!", "etiket": "olumlu"},
+  {"yorum": "Üç gün oldu kargo hâlâ gelmedi, rezalet.", "etiket": "olumsuz"},
+  {"yorum": "Bu telefonun kaç GB hafızası var acaba?", "etiket": "nötr"},
+  {"yorum": "Fena değil, idare eder.", "etiket": "nötr"},
+  {"yorum": "Harika(!) daha ilk gün bozuldu, teşekkürler.", "etiket": "olumsuz"},
+  {"yorum": "Kargo çok hızlıydı ama ürün fotoğraftakinden farklı, iade ettim.", "etiket": "olumsuz"},
+  {"yorum": "Fiyatına göre gayet başarılı.", "etiket": "olumlu"},
+  {"yorum": "Beden tablosuna göre aldım, tam oldu, tavsiye ederim.", "etiket": "olumlu"},
+  {"yorum": "Satıcı soruma hiç dönüş yapmadı.", "etiket": "olumsuz"},
+  {"yorum": "Ürün elime ulaştı, henüz denemedim.", "etiket": "nötr"},
+  {"yorum": "Param çöpe gitti resmen.", "etiket": "olumsuz"},
+  {"yorum": "Bir önceki modelden farkı yok gibi ama yine de memnunum.", "etiket": "olumlu"},
+  {"yorum": "İade süreci nasıl işliyor bilen var mı?", "etiket": "nötr"},
+  {"yorum": "Yok böyle bir güzellik, herkese tavsiye ederim!", "etiket": "olumlu"},
+  {"yorum": "Eh işte, ne iyi ne kötü.", "etiket": "nötr"},
+  {"yorum": "Ambalaj ezikti ama içindeki ürün sağlamdı, sorun yok.", "etiket": "olumlu"},
+  {"yorum": "Aldığıma bin pişmanım.", "etiket": "olumsuz"},
+  {"yorum": "Renk seçenekleri var mı?", "etiket": "nötr"},
+  {"yorum": "Süper(!) iki kere yıkadım, iki kere söküldü.", "etiket": "olumsuz"},
+  {"yorum": "Kulaklığın sesi çok temiz, pili de uzun gidiyor.", "etiket": "olumlu"}
+]
