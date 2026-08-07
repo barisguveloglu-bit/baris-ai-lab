@@ -3,47 +3,93 @@
 Kendi verin üzerinde arama yapıp cevap üreten bir **RAG** hattı ve üstüne
 doğruluğu ölçen bir **eval** katmanı.
 
-Yapay zeka mühendisliğinde en yüksek getirili iki alan bunlar: RAG modele
-bilmediği veriyi kullandırır, eval de "iyi çalışıyor mu" sorusunu gözle
-değil sayıyla cevaplar. Fine-tuning'in çözdüğü sanılan problemlerin çoğunu
-bu ikisi çözer, hem çok daha ucuza.
+Üç arama modu var ve hangisinin daha iyi olduğunu tahmin etmiyorsun —
+`--compare` ile kendi verinde ölçüyorsun.
 
-## Kurulum
+---
+
+## Hemen dene (API anahtarı gerekmeden)
+
+Arama ve ölçüm katmanının tamamı anahtarsız çalışır. Embedding modeli de
+yerel çalışıyor, yani hibrit aramayı hiçbir hesap açmadan deneyebilirsin.
 
 ```bash
+git clone https://github.com/barisguveloglu-bit/baris-ai-lab
+cd baris-ai-lab
 pip install -r requirements.txt
-cp .env.example .env    # ANTHROPIC_API_KEY'i doldur
+
+python -m rag.cli ingest data/docs                    # indeksle
+python -m rag.cli search "cache neden tutmuyor"       # ara
+python -m evals.run                                   # ölç
 ```
 
-Anahtar sadece cevap üretmek için gerekli. İndeksleme, arama ve eval'in
-retrieval katmanı anahtarsız çalışır.
-
-## Kullanım
+Hibrit aramayı da açmak için (hâlâ anahtarsız):
 
 ```bash
-# 1. Dokümanları indeksle
-python -m rag.cli ingest data/docs
-
-# 2. Sadece ara — model çağrısı yok, ücretsiz
-python -m rag.cli search "prompt cache neden tutmuyor"
-
-# 3. Ara ve Claude ile cevapla
-python -m rag.cli ask "eval neden fine-tuning'den önce gelir"
-
-# 4. Ölç
-python -m evals.run              # retrieval metrikleri (~1 sn, ücretsiz)
-python -m evals.run --judge      # + cevap üret ve hakem modelle puanla
+pip install "voyageai[local]"
+python -m rag.cli embed                               # ilk seferde model iner
+python -m evals.run --compare                         # modları karşılaştır
 ```
 
-Kendi verinle çalıştırmak için `data/docs/` içine `.md` / `.txt` dosyalarını
-koyup `ingest`'i tekrar çalıştırman yeterli.
+Cevap üretmek ve reranking için Anthropic anahtarı gerekir:
+
+```bash
+cp .env.example .env && export ANTHROPIC_API_KEY=sk-ant-...
+python -m rag.cli ask "eval neden fine-tuning'den önce gelir" --mode rerank
+```
+
+### Neyin neye ihtiyacı var
+
+| Ne yapıyorsun | Gereken |
+|---|---|
+| `ingest`, `search --mode bm25`, `evals.run` | **Hiçbir şey** |
+| `embed`, `--mode hybrid` | `pip install "voyageai[local]"` — anahtar yok |
+| `ask`, `--judge`, `--mode rerank` | `ANTHROPIC_API_KEY` |
+| `--mode rerank --reranker voyage` | `VOYAGE_API_KEY` |
+
+---
+
+## Arama modları
+
+| Mod | Ne yapar | Maliyet |
+|---|---|---|
+| `bm25` | Kelime eşleştirme | Ücretsiz, anahtarsız |
+| `hybrid` | BM25 + embedding, RRF ile birleştirilmiş | Yerel modelle ücretsiz |
+| `rerank` | Hibrit + son eleme | Sorgu başına 1 model çağrısı |
+
+```bash
+python -m rag.cli search "soru" --mode hybrid
+python -m rag.cli ask "soru" --mode rerank
+python -m evals.run --mode hybrid
+```
+
+## Ölçülen sonuçlar
+
+Bu repodaki örnek korpusta (3 doküman, 15 chunk, 27 soru), `k=1`:
+
+```
+mod                                        R@1     R@3     R@5     MRR   hata@1
+------------------------------------------------------------------------------
+BM25                                    91.7%   91.7%   91.7%   0.917     8.3%
+BM25 + voyage-4-nano (RRF)             100.0%  100.0%  100.0%   1.000     0.0%
+```
+
+Hibrit arama BM25'in kaçırdığı iki soruyu yakaladı.
+
+**Ama bu sayıyı fazla ciddiye alma:** 15 chunk'lık bir korpusta %100'e
+çıkmak kolay. Anthropic'in gerçek ölçekte ölçtüğü iyileşme %49'du. Bu
+tablonun değeri mutlak sayılarda değil, **kendi verinde aynı ölçümü
+yapabiliyor olmanda.**
+
+---
 
 ## Nasıl çalışıyor
 
 ```
-doküman ──▶ chunk ──▶ BM25 indeks ──▶ arama ──▶ Claude ──▶ atıflı cevap
-                                         │
-                                         └──▶ eval: recall@k, MRR, hakem
+                     ┌──▶ BM25 ────────┐
+doküman ─▶ chunk ─┤                 ├─▶ RRF ─▶ rerank ─▶ Claude ─▶ atıflı cevap
+                     └──▶ embedding ───┘                    │
+                                                            └──▶ eval
 ```
 
 | Dosya | İş |
@@ -51,38 +97,51 @@ doküman ──▶ chunk ──▶ BM25 indeks ──▶ arama ──▶ Claude 
 | `rag/text.py` | Türkçe-duyarlı tokenizasyon |
 | `rag/chunk.py` | Başlık-duyarlı, overlap'li chunking |
 | `rag/store.py` | BM25 indeks + JSON kalıcılık |
+| `rag/embed.py` | Embedding sağlayıcısı + vektör indeksi (kosinüs) |
+| `rag/retrieve.py` | RRF füzyonu + üç arama modu |
+| `rag/rerank.py` | Claude ve Voyage reranker'ları |
 | `rag/answer.py` | Retrieve + Claude ile cevap üretimi |
-| `rag/cli.py` | `ingest` / `search` / `ask` |
+| `rag/cli.py` | `ingest` / `embed` / `search` / `ask` |
 | `evals/metrics.py` | Recall@k, MRR |
 | `evals/judge.py` | LLM-as-judge (dayanaklılık + doğruluk) |
-| `evals/run.py` | Eval koşucusu |
+| `evals/run.py` | Eval koşucusu, `--compare` |
+
+---
 
 ## Verilen kararlar
 
-**Neden embedding değil BM25?** Sıfır bağımlılık, sıfır maliyet, anahtarsız
-çalışır ve testler saniyeler içinde döner. Küçük/orta korpuslarda ve terim
-eşleşmesinin önemli olduğu verilerde (ürün adları, hata kodları,
-kısaltmalar) embedding'e yakın sonuç verir. Asıl sebep sıralama: ölçümü
-önce buraya kurarsan, embedding eklediğinde "gerçekten daha iyi mi"
-sorusunu sayıyla cevaplayabilirsin. Ters sırada bunu yapamazsın.
+**Neden BM25 ve embedding birlikte?** Anthropic'in
+[Contextual Retrieval](https://www.anthropic.com/engineering/contextual-retrieval)
+ölçümü: sadece embedding %5.7 başarısızlık, embedding + BM25 %2.9 (%49
+azalma), reranking eklenince %1.9 (%67 azalma). İkisi birbirinin körlüğünü
+kapatıyor — BM25 nadir terimlerde (ürün adı, hata kodu, kısaltma) güçlü,
+embedding eş anlamlıda güçlü.
 
-Geçiş yapmak istediğinde `Index.search` imzasını koruyup içini değiştirmen
-yeterli — `answer` ve eval katmanı aynı kalır.
+**Neden RRF (Reciprocal Rank Fusion)?** BM25 skoru sınırsız bir sayı,
+kosinüs benzerliği -1 ile 1 arasında. Bunları toplayamazsın; normalize
+etmek de korpusa göre değişen kırılgan bir iş. RRF skorları tamamen atıp
+sadece **sıralara** bakar, böylece ölçek problemi ortadan kalkar.
+`weights` ile hangi aramaya ne kadar güveneceğini ayarlayabilirsin.
 
-**Türkçe için iki özel çözüm.** Python'da `"İSTANBUL".lower()` araya birleşik
-nokta koyar, bu yüzden küçük harfe çevirme manuel eşleme ile yapılıyor. Ve
-Türkçe eklemeli olduğu için ("model", "modelin", "modelden" BM25'e göre üç
-ayrı terim) token'ın ilk 5 harfi de ayrı bir terim olarak indeksleniyor —
-tam bir stemmer değil ama recall'u belirgin şekilde artırıyor.
+**Neden reranker varsayılanı Claude?** Elindeki anahtarla çalışır, yeni bir
+sağlayıcı hesabı gerektirmez. Voyage'ın `rerank-2.5`'i daha ucuz ve hızlı,
+`--reranker voyage` ile açılır.
 
-**Eval neden iki katmanlı?** Alt katman retrieval'dır: model çağırmaz,
+**Neden reranker hatada sıralamayı bozmuyor?** Model bozuk JSON döndürürse
+veya isteği reddederse, arama sonucu olduğu gibi geçer — kötü sıralama,
+sıralama yokluğundan iyidir. Ama **anahtar eksikse baştan hata verir**:
+yapılandırma hatasının sessizce düşük eval skoruna dönüşmesi, düzeltmesi en
+zor hata türüdür.
+
+**Neden eval iki katmanlı?** Alt katman retrieval'dır: model çağırmaz,
 ücretsizdir, saniyeler sürer. Üst katman cevap kalitesidir: yavaş ve
 maliyetlidir. Doğru kaynak ilk k sonuçta değilse hiçbir prompt iyileştirmesi
 cevabı düzeltemez — bu yüzden `--judge` opsiyonel ve varsayılan kapalı.
 
 **Dayanaklılık ve doğruluk neden ayrı puan?** Bağımsızlar. Kaynağa sadık ama
 soruyu cevaplamayan bir çıktı dayanaklılıktan tam, doğruluktan sıfır alır.
-Tek bir "kalite" puanı bu ayrımı gizlerdi.
+
+---
 
 ## Eval seti
 
@@ -96,23 +155,14 @@ Tek bir "kalite" puanı bu ayrımı gizlerdi.
 Her yeni hatayı sete bir satır olarak ekle. Zamanla sistemin hata geçmişine
 dönüşür ve aynı hatanın ikinci kez geçmesini engeller.
 
-Mevcut skorlar (15 chunk, k=5):
-
-```
-Recall@1    91.7%
-Recall@3   100.0%
-Recall@5   100.0%
-MRR         0.958
-```
-
 ## Test
 
 ```bash
-pytest tests/ -q      # 15 test, API anahtarı gerektirmez
+pytest tests/ -q      # 31 test, API anahtarı gerektirmez
 ```
 
-`tests/test_answer.py` sahte bir istemciyle çalışır: prompt'a kaynakların
-girdiğini, content bloklarının doğru okunduğunu ve `stop_reason=refusal`
+Sahte istemci, sahte embedder ve sahte reranker ile çalışır: RRF füzyonunun
+doğruluğunu, reranker'ın bozuk çıktıya dayanıklılığını ve `refusal`
 durumunun ele alındığını doğrular.
 
 ## CI
@@ -121,10 +171,20 @@ durumunun ele alındığını doğrular.
 python -m evals.run --min-recall 0.85   # eşiğin altındaysa exit 1
 ```
 
-## Sonraki adımlar
+---
 
-1. Kendi verini `data/docs/` içine koy, eval setini o veriye göre yaz
-2. Hibrit arama: BM25 skorunu embedding skoruyla birleştir, eval'de karşılaştır
-3. Reranker: ilk 20 sonucu getirip modelle yeniden sırala, MRR'a bak
-4. Prompt cache: sistem promptu büyüdüğünde `cache_control` ekle
-   (`data/docs/maliyet-notlari.md` bunun tuzaklarını anlatıyor)
+## Bilinen eksikler
+
+Anthropic'in tavsiye ettiği ama henüz yapmadıklarımız:
+
+- **Contextual retrieval** — her chunk'ı embed etmeden önce başına dokümandaki
+  yerini anlatan 50-100 token'lık açıklama eklemek. Prompt cache ile milyon
+  token başına ~1 dolara mal oluyor.
+- **Hakem kalibrasyonu** — hakemin puanlarının doğru olup olmadığını insan
+  etiketiyle karşılaştırmadık. Şu an ölçüm aletini ölçmedik.
+- **Hakeme "Bilinmiyor" kaçış kapısı** — şu an 0/1/2 dışına çıkamıyor.
+- **Gerçek hatalardan gelen eval soruları** — mevcut 27 soru sentetik.
+
+Ayrıca: bilgi tabanın **200.000 token'ın (~500 sayfa) altındaysa** Anthropic
+RAG kurmamanı, her şeyi doğrudan prompt'a koyup cache'lemeni öneriyor. Bu
+repo, verin o eşiği geçtiğinde hazır olsun diye duruyor.

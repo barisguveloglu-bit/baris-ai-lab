@@ -1,12 +1,23 @@
 """Retrieve + generate: bulunan chunk'ları Claude'a verip cevap üretir."""
 
 from dataclasses import dataclass, field
+from typing import Protocol
 
 import anthropic
 
-from .store import Hit, Index
+from .store import Hit
 
 MODEL = "claude-opus-5"
+
+
+class Searcher(Protocol):
+    """`Index` (sadece BM25) ve `Retriever` (hibrit/rerank) bunu karşılar.
+
+    Bu katman hangi arama modunun çalıştığını bilmez ve bilmemeli — mod
+    değiştirmek cevap üretimini etkilemesin diye.
+    """
+
+    def search(self, query: str, k: int = 5) -> list[Hit]: ...
 
 SYSTEM = """Sana numaralandırılmış kaynak parçaları ve bir soru veriliyor.
 
@@ -48,14 +59,17 @@ def format_context(hits: list[Hit]) -> str:
 
 
 def answer(
-    index: Index,
+    searcher: Searcher,
     question: str,
     k: int = 5,
     client: anthropic.Anthropic | None = None,
     effort: str = "medium",
 ) -> Answer:
-    """Soruyu indeks üzerinde arar ve Claude ile cevaplar."""
-    hits = index.search(question, k=k)
+    """Soruyu arar ve Claude ile cevaplar.
+
+    `searcher` bir `Index` (BM25) veya `Retriever` (hibrit/rerank) olabilir.
+    """
+    hits = searcher.search(question, k=k)
     if not hits:
         return Answer(question=question, text="Bu bilgi verilen kaynaklarda yok.", hits=[])
 

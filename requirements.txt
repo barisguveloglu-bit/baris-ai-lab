@@ -1,1 +1,5 @@
 anthropic>=0.70
+
+# Hibrit arama ve reranking için (opsiyonel):
+#   pip install "voyageai[local]"   -> yerel embedding (voyage-4-nano), anahtar GEREKMEZ
+#   pip install voyageai            -> API üzerinden embedding + rerank, VOYAGE_API_KEY ister
