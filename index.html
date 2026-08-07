@@ -1,0 +1,754 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Türkiye — Ankara Işın Haritası</title>
+
+<style>
+/* ---------------------------------------------------------------
+   TOKENS — açık tema temel katman, koyu tema sadece token override
+   --------------------------------------------------------------- */
+:root {
+  --bg:        #D9E1E5;
+  --panel:     #F4F7F8;
+  --panel-2:   #E7ECEE;
+  --land:      #FBFAF9;
+  --coast:     #22333B;
+  --grid:      #C2CDD2;
+  --ink:       #1A272D;
+  --muted:     #5D6E77;
+  --faint:     #8B9AA1;
+  --accent:    #D6262E;
+  --accent-2:  #F0665C;
+  --accent-ink:#8E1219;
+  --shadow:    0 1px 2px rgba(26,39,45,.10), 0 8px 24px rgba(26,39,45,.08);
+  --hair:      rgba(34,51,59,.16);
+
+  --ray-op:      .64;
+  --ray-op-tip:  .14;
+  --land-stroke: 1.1;
+
+  --f-ui:   system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --f-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg:        #0E1518;
+    --panel:     #162026;
+    --panel-2:   #1C282F;
+    --land:      #1F2E35;
+    --coast:     #5A7A88;
+    --grid:      #1B262C;
+    --ink:       #DDE7EB;
+    --muted:     #8FA5AF;
+    --faint:     #64777F;
+    --accent:    #FF4147;
+    --accent-2:  #FF8A6B;
+    --accent-ink:#FFB3AE;
+    --shadow:    0 1px 2px rgba(0,0,0,.45), 0 10px 30px rgba(0,0,0,.35);
+    --hair:      rgba(190,215,225,.14);
+
+    --ray-op:      .72;
+    --ray-op-tip:  .08;
+    --land-stroke: 1;
+  }
+}
+
+:root[data-theme="dark"] {
+  --bg:        #0E1518;
+  --panel:     #162026;
+  --panel-2:   #1C282F;
+  --land:      #1F2E35;
+  --coast:     #5A7A88;
+  --grid:      #1B262C;
+  --ink:       #DDE7EB;
+  --muted:     #8FA5AF;
+  --faint:     #64777F;
+  --accent:    #FF4147;
+  --accent-2:  #FF8A6B;
+  --accent-ink:#FFB3AE;
+  --shadow:    0 1px 2px rgba(0,0,0,.45), 0 10px 30px rgba(0,0,0,.35);
+  --hair:      rgba(190,215,225,.14);
+
+  --ray-op:      .72;
+  --ray-op-tip:  .08;
+  --land-stroke: 1;
+}
+
+/* ---------------------------------------------------------------
+   SAYFA
+   --------------------------------------------------------------- */
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--f-ui);
+  -webkit-font-smoothing: antialiased;
+}
+
+.wrap {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 28px 20px 56px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+/* --- başlık --- */
+header { display: flex; flex-direction: column; gap: 8px; }
+
+.eyebrow {
+  font-family: var(--f-mono);
+  font-size: 11px;
+  letter-spacing: .18em;
+  text-transform: uppercase;
+  color: var(--accent);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.eyebrow::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--hair);
+}
+
+h1 {
+  margin: 0;
+  font-size: clamp(26px, 4.6vw, 42px);
+  font-weight: 650;
+  letter-spacing: -.02em;
+  text-wrap: balance;
+}
+h1 .sub {
+  display: block;
+  font-size: clamp(13px, 1.9vw, 16px);
+  font-weight: 400;
+  letter-spacing: 0;
+  color: var(--muted);
+  margin-top: 6px;
+  max-width: 62ch;
+}
+
+/* --- kontrol rayı --- */
+.rail {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 22px;
+  padding: 12px 16px;
+  background: var(--panel);
+  border: 1px solid var(--hair);
+  border-radius: 10px;
+  box-shadow: var(--shadow);
+}
+
+.ctl { display: flex; align-items: center; gap: 10px; }
+
+.ctl label {
+  font-family: var(--f-mono);
+  font-size: 10.5px;
+  letter-spacing: .13em;
+  text-transform: uppercase;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.ctl output {
+  font-family: var(--f-mono);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+  min-width: 4.2ch;
+  text-align: right;
+}
+
+input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 148px;
+  height: 20px;
+  background: transparent;
+  cursor: pointer;
+}
+input[type="range"]::-webkit-slider-runnable-track {
+  height: 3px; border-radius: 2px; background: var(--panel-2);
+  border: 1px solid var(--hair);
+}
+input[type="range"]::-moz-range-track {
+  height: 3px; border-radius: 2px; background: var(--panel-2);
+  border: 1px solid var(--hair);
+}
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 14px; height: 14px; margin-top: -6.5px;
+  border-radius: 50%;
+  background: var(--accent);
+  border: 2px solid var(--panel);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+input[type="range"]::-moz-range-thumb {
+  width: 12px; height: 12px;
+  border-radius: 50%;
+  background: var(--accent);
+  border: 2px solid var(--panel);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+input[type="range"]:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 4px; }
+
+.btn {
+  font-family: var(--f-mono);
+  font-size: 10.5px;
+  letter-spacing: .13em;
+  text-transform: uppercase;
+  color: var(--muted);
+  background: var(--panel-2);
+  border: 1px solid var(--hair);
+  border-radius: 6px;
+  padding: 7px 12px;
+  cursor: pointer;
+  transition: color .15s, border-color .15s, background .15s;
+}
+.btn:hover { color: var(--ink); border-color: var(--faint); }
+.btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.btn[aria-pressed="true"] {
+  color: var(--accent);
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+}
+
+/* --- harita --- */
+.chart {
+  position: relative;
+  background: var(--panel);
+  border: 1px solid var(--hair);
+  border-radius: 12px;
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+svg { display: block; width: 100%; height: auto; }
+
+.readout {
+  position: absolute;
+  left: 14px;
+  bottom: 12px;
+  font-family: var(--f-mono);
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+  background: color-mix(in srgb, var(--panel) 88%, transparent);
+  border: 1px solid var(--hair);
+  border-radius: 6px;
+  padding: 6px 10px;
+  pointer-events: none;
+  transition: opacity .15s;
+}
+.readout b { color: var(--accent); font-weight: 600; }
+
+/* --- istatistik şeridi --- */
+.stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 1px;
+  background: var(--hair);
+  border: 1px solid var(--hair);
+  border-radius: 10px;
+  overflow: hidden;
+}
+.stat { background: var(--panel); padding: 12px 14px; display: flex; flex-direction: column; gap: 5px; }
+.stat dt {
+  font-family: var(--f-mono);
+  font-size: 10px;
+  letter-spacing: .13em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+.stat dd {
+  margin: 0;
+  font-family: var(--f-mono);
+  font-size: 19px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -.01em;
+}
+.stat dd small { font-size: 11px; color: var(--muted); letter-spacing: .04em; }
+.stat.ok dd { color: var(--accent); }
+
+footer {
+  font-size: 12.5px;
+  line-height: 1.65;
+  color: var(--muted);
+  max-width: 68ch;
+}
+footer code {
+  font-family: var(--f-mono);
+  font-size: .92em;
+  background: var(--panel-2);
+  border: 1px solid var(--hair);
+  border-radius: 4px;
+  padding: 1px 5px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { animation-duration: .001ms !important; transition-duration: .001ms !important; }
+}
+</style>
+
+<div class="wrap">
+  <header>
+    <p class="eyebrow">01 · Türkiye <span hidden>—</span></p>
+    <h1>Ankara Işın Haritası
+      <span class="sub">Başkentten 360° boyunca eşit açılarla yayılan düz ışınlar, ülke sınırına
+      ilk değdikleri noktada kesiliyor — hiçbir çizgi haritanın dışına taşmıyor.</span>
+    </h1>
+  </header>
+
+  <div class="rail">
+    <div class="ctl">
+      <label for="rays">Işın sayısı</label>
+      <input id="rays" type="range" min="8" max="720" step="4" value="180">
+      <output id="raysOut">180</output>
+    </div>
+    <div class="ctl">
+      <label for="step">Açı adımı</label>
+      <output id="stepOut">2.00°</output>
+    </div>
+    <button class="btn" id="btnRing" aria-pressed="true">Menzil halkaları</button>
+    <button class="btn" id="btnLen"  aria-pressed="true">Uzunluğa göre renk</button>
+    <button class="btn" id="btnSweep">Tarama</button>
+  </div>
+
+  <div class="chart">
+    <svg id="map" role="img" aria-label="Türkiye haritası ve Ankara'dan yayılan ışınlar"></svg>
+    <div class="readout" id="readout">Işın bilgisi için haritanın üzerine gel</div>
+  </div>
+
+  <dl class="stats" id="stats"></dl>
+
+  <footer>
+    Sınır çokgeni sadeleştirilmiş bir kıyı/sınır izidir; ışın uçları
+    <strong>ışın–kenar kesişimi</strong> ile analitik olarak çözülür, en küçük pozitif
+    <code>t</code> değeri alınır. Böylece çokgen içbükey olduğu yerlerde bile (Marmara,
+    Çanakkale, Hatay) çizgi denize ya da komşu ülkeye geçmez.
+    Yeni ülke eklemek için <code>COUNTRIES</code> kaydına bir giriş yazmak yeterli:
+    <code>{ ad, başkent, sınır halkaları }</code>.
+  </footer>
+</div>
+
+<script>
+"use strict";
+
+/* =================================================================
+   1) ÜLKE KAYDI
+   Sıradaki ülkeler buraya eklenir. Halka (ring) = [lon, lat] dizisi,
+   kapalı olması gerekmez; kod son noktayı ilkine bağlar.
+   ================================================================= */
+const COUNTRIES = {
+  TR: {
+    name: "Türkiye",
+    capital: { name: "Ankara", lon: 32.8541, lat: 39.9334 },
+    // Sınır izi, saat yönünde: Bulgaristan → Karadeniz → Gürcistan → İran →
+    // Irak → Suriye → Akdeniz → Ege → Çanakkale → Marmara → Trakya.
+    // İstanbul Boğazı iki noktadan geçilerek Trakya ile Anadolu birleştirilir.
+    rings: [[
+      [26.36,41.71],[26.60,41.98],[27.10,42.06],[27.55,42.05],[28.03,41.98],
+      [28.35,41.72],[28.80,41.42],[29.05,41.24],
+      [29.15,41.25],
+      [29.60,41.20],[30.30,41.13],[31.00,41.10],[31.42,41.38],[32.05,41.62],
+      [32.60,41.85],[33.35,42.02],[34.05,41.95],[34.80,41.95],[35.15,42.08],
+      [35.55,41.72],[36.00,41.62],[36.35,41.30],[36.78,41.30],[37.30,41.05],
+      [37.90,40.98],[38.40,40.92],[39.05,40.98],[39.72,41.00],[40.52,41.03],
+      [41.10,41.30],[41.55,41.52],
+      [42.20,41.48],[42.65,41.58],[43.10,41.32],[43.45,41.20],
+      [43.55,40.80],[43.65,40.30],[43.78,40.10],[44.30,40.05],[44.82,39.72],
+      [44.35,39.42],[44.05,39.38],[44.30,38.80],[44.35,38.35],[44.22,37.90],
+      [44.52,37.60],[44.79,37.15],
+      [44.20,37.25],[43.50,37.25],[42.90,37.32],[42.35,37.10],
+      [41.80,36.98],[41.20,37.07],[40.70,36.85],[40.20,36.90],[39.35,36.68],
+      [38.75,36.70],[38.20,36.90],[37.50,36.72],[36.98,36.75],[36.65,36.42],
+      [36.55,36.10],[36.16,35.83],
+      [35.95,36.10],[36.02,36.55],[35.80,36.82],[35.55,36.76],[34.90,36.76],
+      [34.30,36.60],[33.75,36.28],[33.30,36.15],[32.80,36.02],[32.30,36.30],
+      [31.60,36.55],[30.90,36.75],[30.62,36.85],[30.55,36.30],[30.10,36.30],
+      [29.60,36.20],[29.10,36.65],[28.60,36.78],[28.25,36.80],[27.45,36.72],
+      [27.92,37.05],[27.28,37.02],[27.58,37.55],[27.25,37.85],[26.95,38.38],
+      [26.30,38.32],[26.85,38.72],[26.70,39.30],[26.62,39.60],[26.17,39.48],
+      [26.22,39.85],[26.22,39.98],
+      [26.72,40.30],[27.30,40.45],[27.85,40.38],[28.35,40.38],[28.85,40.42],
+      [29.25,40.68],[29.95,40.75],[29.50,40.80],[29.05,41.02],
+      [28.97,41.02],
+      [28.20,40.98],[27.50,40.97],[27.00,40.60],[26.70,40.40],[26.18,40.06],
+      [26.45,40.50],[26.68,40.62],[26.08,40.73],
+      [26.32,40.95],[26.52,41.30],[26.62,41.60],[26.55,41.72]
+    ]],
+    // Haritada iz düşen birkaç referans şehir (ışın hesabına girmez)
+    cities: [
+      { n: "İstanbul", lon: 28.98, lat: 41.01 },
+      { n: "İzmir",    lon: 27.14, lat: 38.42 },
+      { n: "Antalya",  lon: 30.71, lat: 36.90 },
+      { n: "Trabzon",  lon: 39.72, lat: 41.00 },
+      { n: "Van",      lon: 43.38, lat: 38.49 },
+      { n: "Gaziantep",lon: 37.38, lat: 37.07 }
+    ]
+  }
+};
+
+/* =================================================================
+   2) GEOMETRİ
+   ================================================================= */
+const R_EARTH = 6371.0088; // km
+
+/** Eşit dikdörtgen (equirectangular) izdüşüm — küçük ülkelerde açı bozulması ihmal edilebilir. */
+function makeProjection(rings, width, height, pad) {
+  let lat0 = 0, n = 0;
+  for (const r of rings) for (const p of r) { lat0 += p[1]; n++; }
+  lat0 = (lat0 / n) * Math.PI / 180;
+  const kx = Math.cos(lat0);
+
+  let minX =  Infinity, maxX = -Infinity, minY =  Infinity, maxY = -Infinity;
+  for (const r of rings) for (const [lon, lat] of r) {
+    const x = lon * kx, y = -lat;
+    if (x < minX) minX = x; if (x > maxX) maxX = x;
+    if (y < minY) minY = y; if (y > maxY) maxY = y;
+  }
+  const s = Math.min((width - 2 * pad) / (maxX - minX), (height - 2 * pad) / (maxY - minY));
+  const ox = pad + ((width  - 2 * pad) - (maxX - minX) * s) / 2;
+  const oy = pad + ((height - 2 * pad) - (maxY - minY) * s) / 2;
+
+  const fwd = (lon, lat) => [ ox + (lon * kx - minX) * s, oy + (-lat - minY) * s ];
+  const inv = (x, y) => [ ((x - ox) / s + minX) / kx, -((y - oy) / s + minY) ];
+  return { fwd, inv, scale: s };
+}
+
+/** Ray–segment kesişimi. Işın: O + t·d (t ≥ 0). Segment: A→B.
+ *  Dönen değer: t (yoksa null). */
+function rayHit(ox, oy, dx, dy, ax, ay, bx, by) {
+  const ex = bx - ax, ey = by - ay;          // segment vektörü
+  const den = ex * dy - ey * dx;             // = cross(e, d)
+  if (Math.abs(den) < 1e-12) return null;    // paralel
+  const px = ox - ax, py = oy - ay;
+  const u = (px * dy - py * dx) / den;       // segment üzerindeki oran
+  if (u < 0 || u > 1) return null;
+  const t = (px * ey - py * ex) / den;       // ışın üzerindeki mesafe
+  return t >= 0 ? t : null;
+}
+
+/** Işının çokgeni İLK terk ettiği nokta. İçbükey yerlerde bile dışarı taşmaz. */
+function firstExit(rings, ox, oy, dx, dy) {
+  let best = Infinity;
+  for (const ring of rings) {
+    for (let i = 0, m = ring.length; i < m; i++) {
+      const a = ring[i], b = ring[(i + 1) % m];
+      const t = rayHit(ox, oy, dx, dy, a[0], a[1], b[0], b[1]);
+      if (t !== null && t > 1e-9 && t < best) best = t;
+    }
+  }
+  return Number.isFinite(best) ? best : null;
+}
+
+/** Nokta çokgenin içinde mi (even–odd) — doğrulama için. */
+function inside(rings, x, y) {
+  let odd = false;
+  for (const ring of rings) {
+    for (let i = 0, m = ring.length, j = m - 1; i < m; j = i++) {
+      const [xi, yi] = ring[i], [xj, yj] = ring[j];
+      if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) odd = !odd;
+    }
+  }
+  return odd;
+}
+
+/** İki coğrafi nokta arası büyük daire mesafesi (km). */
+function haversine(lon1, lat1, lon2, lat2) {
+  const r = Math.PI / 180;
+  const dLat = (lat2 - lat1) * r, dLon = (lon2 - lon1) * r;
+  const a = Math.sin(dLat / 2) ** 2 +
+            Math.cos(lat1 * r) * Math.cos(lat2 * r) * Math.sin(dLon / 2) ** 2;
+  return 2 * R_EARTH * Math.asin(Math.min(1, Math.sqrt(a)));
+}
+
+/* =================================================================
+   3) IŞIN HESABI
+   ================================================================= */
+const W = 1000, H = 620, PAD = 34, TIP_GAP = 1.4; // px — uç sınıra değmeden durur
+
+function computeRays(country, count, proj) {
+  const ringsPx = country.rings.map(r => r.map(([lon, lat]) => proj.fwd(lon, lat)));
+  const [cx, cy] = proj.fwd(country.capital.lon, country.capital.lat);
+
+  const rays = [];
+  let overflow = 0;
+
+  for (let i = 0; i < count; i++) {
+    const bearing = (360 / count) * i;             // 0° = kuzey, saat yönü
+    const rad = bearing * Math.PI / 180;
+    const dx = Math.sin(rad), dy = -Math.cos(rad); // ekranda y aşağı büyür
+
+    const t = firstExit(ringsPx, cx, cy, dx, dy);
+    if (t === null) continue;
+
+    const tt = Math.max(0, t - TIP_GAP);
+    const x = cx + dx * tt, y = cy + dy * tt;
+    const [lon, lat] = proj.inv(x, y);
+    const km = haversine(country.capital.lon, country.capital.lat, lon, lat);
+
+    // Güvenlik doğrulaması: uç ve orta nokta çokgenin içinde olmalı
+    if (!inside(ringsPx, x, y) || !inside(ringsPx, (cx + x) / 2, (cy + y) / 2)) overflow++;
+
+    rays.push({ bearing, x, y, km, px: tt });
+  }
+
+  const kms = rays.map(r => r.km);
+  return {
+    rays, overflow, cx, cy, ringsPx,
+    min: Math.min(...kms), max: Math.max(...kms),
+    avg: kms.reduce((a, b) => a + b, 0) / kms.length
+  };
+}
+
+/* =================================================================
+   4) ÇİZİM
+   ================================================================= */
+const NS = "http://www.w3.org/2000/svg";
+const el = (t, a = {}) => {
+  const n = document.createElementNS(NS, t);
+  for (const k in a) n.setAttribute(k, a[k]);
+  return n;
+};
+
+const svg      = document.getElementById("map");
+const readout  = document.getElementById("readout");
+const statsEl  = document.getElementById("stats");
+const raysIn   = document.getElementById("rays");
+const raysOut  = document.getElementById("raysOut");
+const stepOut  = document.getElementById("stepOut");
+const btnRing  = document.getElementById("btnRing");
+const btnLen   = document.getElementById("btnLen");
+const btnSweep = document.getElementById("btnSweep");
+
+const state = { code: "TR", count: +raysIn.value, ring: true, byLength: true };
+
+function render() {
+  const country = COUNTRIES[state.code];
+  const proj = makeProjection(country.rings, W, H, PAD);
+  const model = computeRays(country, state.count, proj);
+
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  svg.replaceChildren();
+
+  /* --- tanımlar: ışın gradyanı + başkent parıltısı ---
+     Gradyan userSpaceOnUse ve merkezi başkent: böylece solma her ışında
+     aynı yönde, yani merkezden dışa doğru olur. */
+  const reach = Math.max(...model.rays.map(r => r.px));
+  const defs = el("defs");
+  const grad = el("radialGradient", {
+    id: "rayFade", gradientUnits: "userSpaceOnUse",
+    cx: model.cx.toFixed(2), cy: model.cy.toFixed(2), r: reach.toFixed(2)
+  });
+  grad.append(
+    el("stop", { offset: "0",    "stop-color": "var(--accent)",   "stop-opacity": "var(--ray-op)" }),
+    el("stop", { offset: "0.55", "stop-color": "var(--accent)",   "stop-opacity": "0.34" }),
+    el("stop", { offset: "1",    "stop-color": "var(--accent-2)", "stop-opacity": "var(--ray-op-tip)" })
+  );
+  const glow = el("radialGradient", { id: "capGlow" });
+  glow.append(
+    el("stop", { offset: "0",   "stop-color": "var(--accent)", "stop-opacity": ".45" }),
+    el("stop", { offset: "0.5", "stop-color": "var(--accent)", "stop-opacity": ".14" }),
+    el("stop", { offset: "1",   "stop-color": "var(--accent)", "stop-opacity": "0" })
+  );
+  const clip = el("clipPath", { id: "landClip" });
+  clip.append(el("path", { d: pathOf(model.ringsPx) }));
+  defs.append(grad, glow, clip);
+  svg.append(defs);
+
+  /* --- kara parçası --- */
+  svg.append(el("path", {
+    d: pathOf(model.ringsPx),
+    fill: "var(--land)",
+    stroke: "var(--coast)",
+    "stroke-width": "var(--land-stroke)",
+    "stroke-linejoin": "round"
+  }));
+
+  /* --- ışınlar (kara maskesiyle kırpılı: çift emniyet) --- */
+  const gRays = el("g", { "clip-path": "url(#landClip)", "stroke-linecap": "round" });
+  const kmSpan = Math.max(1e-6, model.max - model.min);
+
+  model.rays.forEach((r, i) => {
+    const norm = (r.km - model.min) / kmSpan;                 // 0 = kısa, 1 = uzun
+    const line = el("line", {
+      x1: model.cx.toFixed(2), y1: model.cy.toFixed(2),
+      x2: r.x.toFixed(2),      y2: r.y.toFixed(2),
+      stroke: "url(#rayFade)",
+      "stroke-width": state.byLength ? (0.7 + norm * 1.5).toFixed(2) : "1.1",
+      // opacity DEĞİL stroke-opacity: `opacity` her çizgi için kutu boyutunda
+      // bir şeffaflık katmanı oluşturup karada dikdörtgen lekeler bırakıyor.
+      "stroke-opacity": state.byLength ? (0.45 + norm * 0.55).toFixed(2) : "0.85"
+    });
+    line.dataset.i = i;
+    line.setAttribute("pointer-events", "none");
+    if (state.sweep) {
+      const L = r.px;
+      line.setAttribute("stroke-dasharray", L);
+      line.setAttribute("stroke-dashoffset", L);
+      line.append(el("animate", {
+        attributeName: "stroke-dashoffset", from: L, to: "0",
+        dur: "0.5s", begin: `${(r.bearing / 360 * 1.6).toFixed(3)}s`, fill: "freeze"
+      }));
+    }
+    gRays.append(line);
+  });
+  svg.append(gRays);
+
+  /* --- menzil halkaları: Ankara'dan eş uzaklık eğrileri, karaya kırpılı --- */
+  if (state.ring) {
+    const pxPerKm = proj.scale / (R_EARTH * Math.PI / 180); // 1° enlem = scale px
+    const g = el("g", { "clip-path": "url(#landClip)" });
+    for (let km = 200; km <= 1200; km += 200) {
+      const rr = km * pxPerKm;
+      if (rr > reach) break;
+      g.append(el("circle", {
+        cx: model.cx, cy: model.cy, r: rr.toFixed(2),
+        fill: "none", stroke: "var(--coast)", "stroke-width": ".9",
+        "stroke-dasharray": "2 6", opacity: ".55"
+      }));
+      const t = el("text", {
+        x: (model.cx + rr * Math.cos(0.28)).toFixed(2),
+        y: (model.cy + rr * Math.sin(0.28)).toFixed(2),
+        fill: "var(--muted)", "font-size": "9.5", "font-family": "var(--f-mono)",
+        "dominant-baseline": "central", "text-anchor": "middle",
+        stroke: "var(--land)", "stroke-width": "3", "paint-order": "stroke"
+      });
+      t.textContent = km;
+      g.append(t);
+    }
+    svg.append(g);
+  }
+
+  /* --- referans şehirler --- */
+  const gC = el("g");
+  for (const c of country.cities) {
+    const [x, y] = proj.fwd(c.lon, c.lat);
+    gC.append(el("circle", { cx: x, cy: y, r: 2, fill: "var(--coast)", opacity: ".7" }));
+    const t = el("text", {
+      x: x + 6, y: y + 0.5, fill: "var(--muted)", "font-size": "10.5",
+      "font-family": "var(--f-ui)", "dominant-baseline": "central"
+    });
+    t.textContent = c.n;
+    gC.append(t);
+  }
+  svg.append(gC);
+
+  /* --- başkent --- */
+  const gCap = el("g");
+  gCap.append(
+    el("circle", { cx: model.cx, cy: model.cy, r: 58, fill: "url(#capGlow)" }),
+    el("circle", { cx: model.cx, cy: model.cy, r: 6.5, fill: "none",
+                   stroke: "var(--accent)", "stroke-width": "1.2", opacity: ".65" }),
+    el("circle", { cx: model.cx, cy: model.cy, r: 3.6, fill: "var(--accent)" })
+  );
+  const cap = el("text", {
+    x: model.cx + 12, y: model.cy - 11,
+    fill: "var(--accent-ink)", "font-size": "12.5", "font-weight": "650",
+    "font-family": "var(--f-ui)", "letter-spacing": ".01em"
+  });
+  cap.textContent = country.capital.name;
+  gCap.append(cap);
+  svg.append(gCap);
+
+  /* --- istatistikler --- */
+  statsEl.replaceChildren();
+  const push = (k, v, unit, cls) => {
+    const wrapEl = document.createElement("div");
+    wrapEl.className = "stat" + (cls ? " " + cls : "");
+    const dt = document.createElement("dt"); dt.textContent = k;
+    const dd = document.createElement("dd"); dd.textContent = v;
+    if (unit) { const s = document.createElement("small"); s.textContent = " " + unit; dd.append(s); }
+    wrapEl.append(dt, dd);
+    statsEl.append(wrapEl);
+  };
+  push("Işın sayısı", model.rays.length, "adet");
+  push("Açı adımı", (360 / state.count).toFixed(2) + "°");
+  push("En kısa", Math.round(model.min), "km");
+  push("En uzun", Math.round(model.max), "km");
+  push("Ortalama", Math.round(model.avg), "km");
+  push("Sınır dışına taşan", model.overflow, "ışın", model.overflow === 0 ? "ok" : "");
+
+  /* --- etkileşim ---
+     İnce çizgileri fareyle yakalamak zor; bunun yerine imlecin başkente göre
+     açısını hesaplayıp en yakın ışını seçiyoruz. */
+  const hi = el("line", {
+    stroke: "var(--accent)", "stroke-width": "2.4", "stroke-linecap": "round",
+    "pointer-events": "none", opacity: "0", "clip-path": "url(#landClip)"
+  });
+  svg.append(hi);
+
+  const pt = svg.createSVGPoint();
+  const pick = e => {
+    const m = svg.getScreenCTM();
+    if (!m) return;
+    pt.x = e.clientX; pt.y = e.clientY;
+    const q = pt.matrixTransform(m.inverse());
+    const dx = q.x - model.cx, dy = q.y - model.cy;
+    if (Math.hypot(dx, dy) < 4) return;                       // tam merkezde açı tanımsız
+    const bearing = (Math.atan2(dx, -dy) * 180 / Math.PI + 360) % 360;
+    const idx = Math.round(bearing / 360 * model.rays.length) % model.rays.length;
+    const r = model.rays[idx];
+    if (!r) return;
+    hi.setAttribute("x1", model.cx.toFixed(2)); hi.setAttribute("y1", model.cy.toFixed(2));
+    hi.setAttribute("x2", r.x.toFixed(2));      hi.setAttribute("y2", r.y.toFixed(2));
+    hi.setAttribute("opacity", "1");
+    readout.innerHTML =
+      `yön <b>${r.bearing.toFixed(1)}°</b> ${compass(r.bearing)}` +
+      ` &nbsp;·&nbsp; uzunluk <b>${Math.round(r.km)} km</b>`;
+  };
+  svg.addEventListener("pointermove", pick);
+  svg.addEventListener("pointerleave", () => {
+    hi.setAttribute("opacity", "0");
+    readout.textContent = "Işın bilgisi için haritanın üzerine gel";
+  });
+}
+
+function pathOf(ringsPx) {
+  return ringsPx.map(r =>
+    "M" + r.map(p => p[0].toFixed(2) + " " + p[1].toFixed(2)).join("L") + "Z"
+  ).join(" ");
+}
+
+function compass(b) {
+  const names = ["K", "KKD", "KD", "DKD", "D", "DGD", "GD", "GGD",
+                 "G", "GGB", "GB", "BGB", "B", "BKB", "KB", "KKB"];
+  return names[Math.round(b / 22.5) % 16];
+}
+
+/* --- kontroller --- */
+raysIn.addEventListener("input", () => {
+  state.count = +raysIn.value;
+  raysOut.textContent = state.count;
+  stepOut.textContent = (360 / state.count).toFixed(2) + "°";
+  state.sweep = false;
+  render();
+});
+btnRing.addEventListener("click", () => {
+  state.ring = !state.ring;
+  btnRing.setAttribute("aria-pressed", String(state.ring));
+  render();
+});
+btnLen.addEventListener("click", () => {
+  state.byLength = !state.byLength;
+  btnLen.setAttribute("aria-pressed", String(state.byLength));
+  render();
+});
+btnSweep.addEventListener("click", () => {
+  state.sweep = true;
+  render();
+  state.sweep = false;
+});
+
+stepOut.textContent = (360 / state.count).toFixed(2) + "°";
+state.sweep = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+render();
+state.sweep = false;
+</script>
